@@ -1,0 +1,16 @@
+{
+  "name": "@echo-lingo/backend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "postinstall": "npm run ensure-venv && npm run pip-install-torch && npm run pip-install",
+    "dev": ".venv\\Scripts\\python.exe src/main.py",
+    "build": "echo Backend ready",
+    "start": ".venv\\Scripts\\python.exe src/main.py",
+    "check": ".venv\\Scripts\\python.exe src/check_system.py",
+    "ensure-venv": "python -m venv .venv 2>nul || python3 -m venv .venv",
+    "pip-install": ".venv\\Scripts\\python.exe -m pip install -r requirements.txt",
+    "pip-install-torch": ".venv\\Scripts\\python.exe -m pip install --pre torch torchvision torchaudio --index-url https://download.pytorch.org/whl/nightly/cu128",
+    "clean": "rmdir /s /q .venv 2>nul || echo No venv to clean"
+  }
+}

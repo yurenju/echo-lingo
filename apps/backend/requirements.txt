@@ -1,0 +1,18 @@
+# Flask and web related
+Flask>=3.0.0
+Flask-CORS>=4.0.0
+
+# Speech recognition and translation
+openai-whisper==20231117
+transformers>=4.35.0
+sentencepiece  # Required for NLLB
+sacremoses     # Required for translation models
+
+# Audio processing
+PyAudioWPatch>=0.2.12.6  # Windows system audio capture
+numpy
+scipy
+
+# Utilities
+colorama      # For colored terminal output on Windows
+python-dotenv # Environment variables management
