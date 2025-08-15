@@ -20,6 +20,7 @@ import logging
 from .vad_detector import VADDetector
 from .audio_buffer import AudioBuffer, AudioSegment
 from .config import config
+from .audio_processor import AudioProcessor, ProcessingResult
 
 # Suppress warnings
 warnings.filterwarnings("ignore")
@@ -86,6 +87,14 @@ class TranslatorService:
         # Source languages: eng_Latn (English), jpn_Jpan (Japanese)
         # Target language: zho_Hant (Traditional Chinese)
         self.target_lang = "zho_Hant"
+        
+        # Initialize audio processor for optimized processing
+        self.audio_processor = AudioProcessor(
+            whisper_model=self.whisper_model,
+            translation_model=self.translation_model,
+            tokenizer=self.tokenizer,
+            device=self.device
+        )
         
         logger.info("Models loaded successfully!")
         
@@ -241,7 +250,7 @@ class TranslatorService:
             system_stream.close()
     
     def process_audio(self):
-        """Process audio from queue"""
+        """Process audio from queue with dynamic segment handling"""
         while self.running:
             try:
                 # Get audio segment from queue
@@ -252,50 +261,43 @@ class TranslatorService:
                     audio_data = segment.data
                     segment_timestamp = segment.timestamp
                     segment_duration = segment.duration
-                    logger.debug(f"Processing segment: duration={segment_duration:.2f}s, samples={len(audio_data)}")
+                    logger.info(f"Processing segment: duration={segment_duration:.2f}s, samples={len(audio_data)}")
                 else:
                     # Legacy support for raw audio array
                     audio_data = segment
                     segment_timestamp = time.time()
                     segment_duration = len(audio_data) / self.RATE
                 
-                # Transcribe with Whisper
-                with torch.no_grad():
-                    # Use preferred language if set, otherwise auto-detect
-                    result = self.whisper_model.transcribe(
-                        audio_data,
-                        language=self.preferred_language,  # 'ja', 'en', or None
-                        fp16=(self.device != "cpu"),
-                        task='transcribe'  # Don't translate, just transcribe
-                    )
+                # Use AudioProcessor for optimized processing
+                result = self.audio_processor.process_segment(
+                    audio_data=audio_data,
+                    preferred_language=self.preferred_language,
+                    optimize_gpu=(self.device != "cpu")
+                )
                 
-                text = result.get('text', '').strip()
-                language = result.get('language', 'unknown')
-                
-                if text:
-                    logger.info(f"[Original-{language}] {text}")
+                if result:
+                    logger.info(f"[Original-{result.language}] {result.text}")
+                    if result.translation:
+                        logger.info(f"[Traditional Chinese] {result.translation}")
                     
-                    # Translate based on detected language
-                    if language in ['en', 'ja']:
-                        translated_text = self.translate(text, language)
-                        logger.info(f"[Traditional Chinese] {translated_text}")
-                        
-                        # Create result object with segment info
-                        result_obj = {
-                            "type": "transcription",
-                            "language": language,
-                            "text": text,
-                            "translation": translated_text,
-                            "timestamp": segment_timestamp,
-                            "duration": segment_duration
-                        }
-                        
-                        # Send to result queue if available
-                        if self.result_queue:
-                            try:
-                                self.result_queue.put_nowait(result_obj)
-                            except queue.Full:
-                                logger.warning("Result queue is full")
+                    # Create result object with enhanced info
+                    result_obj = {
+                        "type": "transcription",
+                        "language": result.language,
+                        "text": result.text,
+                        "translation": result.translation,
+                        "timestamp": segment_timestamp,
+                        "duration": segment_duration,
+                        "confidence": result.confidence,
+                        "segment_info": result.segment_info
+                    }
+                    
+                    # Send to result queue if available
+                    if self.result_queue:
+                        try:
+                            self.result_queue.put_nowait(result_obj)
+                        except queue.Full:
+                            logger.warning("Result queue is full")
                     
             except queue.Empty:
                 continue
@@ -377,17 +379,32 @@ class TranslatorService:
         if not contains_speech:
             return False, "no_speech"
         
-        # Force processing if buffer is getting too long (approaching 15 seconds)
-        if buffer_duration >= 15.0:
+        # Force processing if buffer is at maximum (15 seconds)
+        if buffer_duration >= config.vad.max_segment_duration:
             return True, "max_duration"
         
-        # Process if we have at least 3 seconds and detected a pause
-        if buffer_duration >= 3.0 and silence_duration >= 0.5:
-            return True, "pause_detected"
+        # Process if we have minimum duration and detected a natural pause
+        if buffer_duration >= config.vad.min_segment_duration:
+            # Natural pause detected (configurable threshold)
+            if silence_duration >= config.vad.min_pause_duration:
+                return True, "pause_detected"
+            
+            # Sentence likely complete (high speech ratio followed by silence)
+            if speech_ratio > 0.4 and silence_duration >= 0.3:
+                return True, "sentence_complete"
         
-        # Process if we have significant speech content and some silence
-        if buffer_duration >= 5.0 and speech_ratio > 0.3 and silence_duration >= 0.3:
-            return True, "speech_segment_complete"
+        # Process if we have good amount of speech and a brief pause
+        if buffer_duration >= 5.0:
+            if speech_ratio > 0.3 and silence_duration >= 0.2:
+                return True, "speech_segment_complete"
+            
+            # High confidence speech segment
+            if speech_ratio > 0.6:
+                return True, "high_speech_content"
+        
+        # Process longer segments with any pause
+        if buffer_duration >= 10.0 and silence_duration >= 0.1:
+            return True, "long_segment_with_pause"
         
         return False, "continue_buffering"
     

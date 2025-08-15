@@ -21,8 +21,10 @@
 - `apps/backend/src/vad_detector.py` - VAD 檢測模組（新增）
 - `apps/backend/src/config.py` - 配置管理模組（新增）
 - `apps/backend/src/audio_buffer.py` - 滑動窗口音頻緩衝模組（新增）
+- `apps/backend/src/audio_processor.py` - 動態音頻處理模組（新增）
 - `apps/backend/src/test_vad.py` - VAD 測試腳本（新增）
 - `apps/backend/src/test_sliding_window.py` - 滑動窗口測試腳本（新增）
+- `apps/backend/src/test_dynamic_processing.py` - 動態處理測試腳本（新增）
 
 ## 任務
 
@@ -40,7 +42,7 @@
   - 2.4 添加音頻緩衝區大小限制和記憶體管理
   - 2.5 實作長時間靜音檢測（5 秒以上）和自動緩衝區清空
 
-- [ ] 3. 重構音頻處理邏輯以支援動態片段處理
+- [x] 3. 重構音頻處理邏輯以支援動態片段處理
   - 3.1 修改 process_audio() 方法以處理可變長度的音頻片段
   - 3.2 整合 VAD 檢測結果到處理決策中（檢測到停頓 + 3 秒最小長度觸發處理）
   - 3.3 實作 15 秒強制處理機制，避免記憶體累積
@@ -80,6 +82,7 @@
 - [ ] 8. 清理測試檔案
   - 8.1 移除 test_vad.py 測試腳本
   - 8.2 移除 test_sliding_window.py 測試腳本
-  - 8.3 清理任何開發過程中產生的臨時測試檔案
-  - 8.4 確保只保留生產環境需要的檔案
-  - 8.5 更新相關文件，移除測試檔案的引用
+  - 8.3 移除 test_dynamic_processing.py 測試腳本
+  - 8.4 清理任何開發過程中產生的臨時測試檔案
+  - 8.5 確保只保留生產環境需要的檔案
+  - 8.6 更新相關文件，移除測試檔案的引用
