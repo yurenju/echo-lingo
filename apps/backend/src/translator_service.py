@@ -17,6 +17,7 @@ from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
 import os
 import warnings
 import logging
+from .vad_detector import VADDetector
 
 # Suppress warnings
 warnings.filterwarnings("ignore")
@@ -30,11 +31,12 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 class TranslatorService:
-    def __init__(self, preferred_language=None):
+    def __init__(self, preferred_language=None, vad_aggressiveness=2):
         """Initialize the translator service
         
         Args:
             preferred_language: 'ja', 'en', or None for auto-detect
+            vad_aggressiveness: VAD aggressiveness level (0-3), default 2 for balanced
         """
         self.device = self.select_nvidia_gpu()
         logger.info(f"Using device: {self.device}")
@@ -45,7 +47,11 @@ class TranslatorService:
         self.FORMAT = pyaudio.paInt16
         self.CHANNELS = 2
         self.RATE = 16000
-        self.RECORD_SECONDS = 2  # Process every 2 seconds
+        self.RECORD_SECONDS = 2  # Process every 2 seconds (will be replaced with VAD-based processing)
+        
+        # Initialize VAD detector
+        self.vad_detector = VADDetector(sample_rate=self.RATE, aggressiveness=vad_aggressiveness)
+        logger.info(f"VAD detector initialized with aggressiveness={vad_aggressiveness}")
         
         # Queues for audio processing
         self.audio_queue = queue.Queue()
@@ -276,6 +282,72 @@ class TranslatorService:
             
         except Exception as e:
             return f"Translation error: {str(e)}"
+    
+    def detect_speech_in_audio(self, audio_data: np.ndarray) -> tuple:
+        """Detect speech in audio data using VAD
+        
+        Args:
+            audio_data: Audio data as numpy array (float32)
+        
+        Returns:
+            Tuple of (contains_speech, speech_ratio, silence_duration)
+        """
+        # Use VAD to check for speech
+        contains_speech, speech_ratio = self.vad_detector.process_audio_segment(
+            audio_data, 
+            frame_duration_ms=20
+        )
+        
+        # Detect trailing silence duration
+        silence_duration = self.vad_detector.detect_silence_duration(
+            audio_data,
+            frame_duration_ms=20
+        )
+        
+        return contains_speech, speech_ratio, silence_duration
+    
+    def should_process_audio(self, audio_buffer: np.ndarray, buffer_duration: float) -> tuple:
+        """Determine if audio buffer should be processed based on VAD
+        
+        Args:
+            audio_buffer: Accumulated audio buffer
+            buffer_duration: Duration of buffer in seconds
+        
+        Returns:
+            Tuple of (should_process, reason)
+                should_process: Boolean indicating if buffer should be processed
+                reason: String describing why processing was triggered
+        """
+        # Check VAD results
+        contains_speech, speech_ratio, silence_duration = self.detect_speech_in_audio(audio_buffer)
+        
+        # Don't process if no speech detected at all
+        if not contains_speech:
+            return False, "no_speech"
+        
+        # Force processing if buffer is getting too long (approaching 15 seconds)
+        if buffer_duration >= 15.0:
+            return True, "max_duration"
+        
+        # Process if we have at least 3 seconds and detected a pause
+        if buffer_duration >= 3.0 and silence_duration >= 0.5:
+            return True, "pause_detected"
+        
+        # Process if we have significant speech content and some silence
+        if buffer_duration >= 5.0 and speech_ratio > 0.3 and silence_duration >= 0.3:
+            return True, "speech_segment_complete"
+        
+        return False, "continue_buffering"
+    
+    def set_vad_aggressiveness(self, aggressiveness: int):
+        """Update VAD aggressiveness setting
+        
+        Args:
+            aggressiveness: VAD aggressiveness level (0-3)
+        """
+        if self.vad_detector:
+            self.vad_detector.set_aggressiveness(aggressiveness)
+            logger.info(f"VAD aggressiveness updated to {aggressiveness}")
     
     def start(self):
         """Start the translator service"""

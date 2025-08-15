@@ -12,6 +12,7 @@ sacremoses     # Required for translation models
 PyAudioWPatch>=0.2.12.6  # Windows system audio capture
 numpy
 scipy
+webrtcvad-wheels>=2.0.14  # Voice Activity Detection (Google WebRTC VAD with pre-built wheels)
 
 # Utilities
 colorama      # For colored terminal output on Windows

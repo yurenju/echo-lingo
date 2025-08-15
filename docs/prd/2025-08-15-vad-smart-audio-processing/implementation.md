@@ -13,15 +13,18 @@
 
 ## 相關檔案
 
-- `apps/backend/src/translator_service.py` - 核心音頻處理服務，需要重構以支援 VAD + 滑動窗口
+- `apps/backend/src/translator_service.py` - 核心音頻處理服務，需要重構以支援 VAD + 滑動窗口（已添加 VAD 支援）
 - `apps/backend/src/main.py` - Flask API 服務器，需要更新 SSE 事件格式
-- `apps/backend/requirements.txt` - 需要添加 VAD 套件依賴
+- `apps/backend/requirements.txt` - 需要添加 VAD 套件依賴（已完成）
 - `apps/backend/static/js/app.js` - 前端 JavaScript（已完成，可能需要微調以支援新的 API 格式）
 - `acceptance.feature` - Gherkin 格式的驗收測試場景
+- `apps/backend/src/vad_detector.py` - VAD 檢測模組（新增）
+- `apps/backend/src/config.py` - 配置管理模組（新增）
+- `apps/backend/src/test_vad.py` - VAD 測試腳本（新增）
 
 ## 任務
 
-- [ ] 1. 整合 VAD 套件並實作基本語音活動檢測
+- [x] 1. 整合 VAD 套件並實作基本語音活動檢測
   - 1.1 在 requirements.txt 中添加 VAD 套件依賴（優先 webrtcvad，備選 silero-vad）
   - 1.2 在 TranslatorService 類別中初始化 VAD 模組
   - 1.3 實作基本的語音活動檢測函數，能夠識別語音開始和結束
@@ -71,3 +74,9 @@
   - 7.5 AI 透過 MCP 瀏覽器觀察 console.log 中的即時翻譯結果
   - 7.6 AI 對比基準數據評估改善效果：轉錄準確度 20%→85%+、翻譯品質 15%→80%+
   - 7.7 AI 生成詳細的前後對比分析報告，量化 VAD+滑動窗口的改善效果
+
+- [ ] 8. 清理測試檔案
+  - 8.1 移除 test_vad.py 測試腳本
+  - 8.2 清理任何開發過程中產生的臨時測試檔案
+  - 8.3 確保只保留生產環境需要的檔案
+  - 8.4 更新相關文件，移除測試檔案的引用
