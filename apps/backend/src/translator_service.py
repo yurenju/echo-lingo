@@ -325,10 +325,13 @@ class TranslatorService:
                 )
                 
                 if result:
-                    # Filter out low confidence results (threshold: 0.5)
-                    if result.confidence < 0.5:
-                        logger.info(f"[FILTERED] Low confidence result (confidence={result.confidence:.2f}): {result.text[:50]}...")
+                    # Filter out very low confidence results (threshold: 0.3)
+                    if result.confidence < 0.3:
+                        logger.info(f"[FILTERED] Very low confidence result (confidence={result.confidence:.2f}): {result.text[:50]}...")
                         continue
+                    
+                    # Mark partial results for low confidence (0.3-0.5)
+                    is_partial = result.confidence < 0.5
                     
                     logger.info(f"[Original-{result.language}] {result.text}")
                     if result.translation:
@@ -347,18 +350,30 @@ class TranslatorService:
                     should_send = self.segment_tracker.should_send_result(tracked_result)
                     
                     if should_send:
+                        # Add "..." suffix for partial results
+                        display_text = result.text
+                        display_translation = result.translation
+                        
+                        if is_partial:
+                            if display_text and not display_text.endswith("..."):
+                                display_text = display_text + "..."
+                            if display_translation and not display_translation.endswith("..."):
+                                display_translation = display_translation + "..."
+                            logger.info(f"[PARTIAL] Low confidence (confidence={result.confidence:.2f}), marked as processing")
+                        
                         # Create result object with tracking info
                         result_obj = {
-                            "type": "transcription" if not tracked_result.is_update else "update",
+                            "type": "partial" if is_partial else ("transcription" if not tracked_result.is_update else "update"),
                             "segment_id": segment_id,
                             "language": result.language,
-                            "text": result.text,
-                            "translation": result.translation,
+                            "text": display_text,
+                            "translation": display_translation,
                             "timestamp": segment_timestamp,
                             "duration": segment_duration,
                             "confidence": result.confidence,
                             "segment_info": result.segment_info,
-                            "replaces": tracked_result.replaces  # ID of segment this replaces
+                            "replaces": tracked_result.replaces,  # ID of segment this replaces
+                            "partial": is_partial
                         }
                         
                         # Send to result queue if available

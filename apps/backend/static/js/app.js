@@ -92,6 +92,10 @@ class TranslationClient {
                     // Update to previous transcription
                     console.log(`Update for segment ${data.segment_id}, replacing ${data.replaces}`);
                     this.displayTranslation(data);
+                } else if (data.type === 'partial') {
+                    // Partial result (low confidence, still processing)
+                    console.log(`Partial result for segment ${data.segment_id}: ${data.text}`);
+                    this.displayTranslation(data);
                 } else if (data.type === 'translation') {
                     // Legacy format support
                     this.displayTranslation(data);
