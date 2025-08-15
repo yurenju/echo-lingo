@@ -1,135 +1,143 @@
-# Turborepo starter
+# Echo Lingo
 
-This Turborepo starter is maintained by the Turborepo core team.
+實時語音轉錄與翻譯應用程式，專為日語內容優化。使用先進的語音活動檢測和滑動窗口技術，提供高品質的即時語音轉錄和傳統中文翻譯。
 
-## Using this example
+## ✨ 主要功能
 
-Run the following command:
+- **智能語音處理**: VAD (語音活動檢測) + 滑動窗口技術
+- **高精度轉錄**: Whisper small 模型，專為日語優化
+- **雙步翻譯**: 日語 → 英語 → 繁體中文的高品質翻譯
+- **即時反饋**: 低信心度結果的部分顯示（帶「...」標示）
+- **多音源支援**: 麥克風 + 系統音頻同時捕獲
+- **本地處理**: 所有處理都在本地進行，無需外部 API
 
-```sh
-npx create-turbo@latest
-```
+## 🏗️ 架構
 
-## What's inside?
-
-This Turborepo includes the following packages/apps:
-
-### Apps and Packages
-
-- `docs`: a [Next.js](https://nextjs.org/) app
-- `web`: another [Next.js](https://nextjs.org/) app
-- `@repo/ui`: a stub React component library shared by both `web` and `docs` applications
-- `@repo/eslint-config`: `eslint` configurations (includes `eslint-config-next` and `eslint-config-prettier`)
-- `@repo/typescript-config`: `tsconfig.json`s used throughout the monorepo
-
-Each package/app is 100% [TypeScript](https://www.typescriptlang.org/).
-
-### Utilities
-
-This Turborepo has some additional tools already setup for you:
-
-- [TypeScript](https://www.typescriptlang.org/) for static type checking
-- [ESLint](https://eslint.org/) for code linting
-- [Prettier](https://prettier.io) for code formatting
-
-### Build
-
-To build all apps and packages, run the following command:
+這是一個 Turborepo 單體倉庫：
 
 ```
-cd my-turborepo
-
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo build
-
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo build
-yarn dlx turbo build
-pnpm exec turbo build
+apps/
+├── backend/          # Python Flask 後端
+│   ├── src/          # 核心翻譯服務
+│   └── static/       # 前端檔案（HTML/CSS/JavaScript）
+packages/             # 共享套件（目前為空）
+reference/            # 原始 POC 實作參考
+docs/                 # 文件和開發記錄
 ```
 
-You can build a specific package by using a [filter](https://turborepo.com/docs/crafting-your-repository/running-tasks#using-filters):
+## 🚀 快速開始
 
-```
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo build --filter=docs
+### 系統需求
 
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo build --filter=docs
-yarn exec turbo build --filter=docs
-pnpm exec turbo build --filter=docs
-```
+- **作業系統**: Windows 11
+- **Python**: 3.10+
+- **GPU**: NVIDIA GPU 搭配 CUDA 支援（針對 RTX 5090 優化）
+- **Node.js**: 18+
 
-### Develop
+### 安裝
 
-To develop all apps and packages, run the following command:
+```bash
+# 安裝所有依賴（包含 Python 虛擬環境設置）
+npm install
 
-```
-cd my-turborepo
+# 檢查系統需求（GPU、CUDA、模型、音頻設備）
+npm run check
 
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
+# 啟動開發伺服器
 turbo dev
-
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo dev
-yarn exec turbo dev
-pnpm exec turbo dev
+# 或僅啟動後端
+npm run dev --filter=backend
 ```
 
-You can develop a specific package by using a [filter](https://turborepo.com/docs/crafting-your-repository/running-tasks#using-filters):
+### 使用
 
-```
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo dev --filter=web
+1. 開啟瀏覽器到 `http://127.0.0.1:8000`
+2. 點擊「開始」按鈕開始語音捕獲
+3. 播放日語音頻或對著麥克風說話
+4. 即時查看轉錄和翻譯結果
 
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo dev --filter=web
-yarn exec turbo dev --filter=web
-pnpm exec turbo dev --filter=web
-```
+## 🔧 開發指令
 
-### Remote Caching
-
-> [!TIP]
-> Vercel Remote Cache is free for all plans. Get started today at [vercel.com](https://vercel.com/signup?/signup?utm_source=remote-cache-sdk&utm_campaign=free_remote_cache).
-
-Turborepo can use a technique known as [Remote Caching](https://turborepo.com/docs/core-concepts/remote-caching) to share cache artifacts across machines, enabling you to share build caches with your team and CI/CD pipelines.
-
-By default, Turborepo will cache locally. To enable Remote Caching you will need an account with Vercel. If you don't have an account you can [create one](https://vercel.com/signup?utm_source=turborepo-examples), then enter the following commands:
-
-```
-cd my-turborepo
-
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo login
-
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo login
-yarn exec turbo login
-pnpm exec turbo login
+### 根目錄（Turborepo）
+```bash
+turbo dev        # 啟動所有應用
+turbo build      # 建置所有應用
+turbo lint       # 執行 linting
+turbo check-types # 類型檢查
+npm run format   # 格式化代碼
 ```
 
-This will authenticate the Turborepo CLI with your [Vercel account](https://vercel.com/docs/concepts/personal-accounts/overview).
-
-Next, you can link your Turborepo to your Remote Cache by running the following command from the root of your Turborepo:
-
-```
-# With [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation) installed (recommended)
-turbo link
-
-# Without [global `turbo`](https://turborepo.com/docs/getting-started/installation#global-installation), use your package manager
-npx turbo link
-yarn exec turbo link
-pnpm exec turbo link
+### 後端專用
+```bash
+npm run check           # 檢查系統需求
+npm run dev             # 啟動後端開發伺服器
+npm run ensure-venv     # 手動設置 Python 環境
+npm run pip-install-torch # 安裝 PyTorch（CUDA 支援）
+npm run clean           # 清理 Python 環境
 ```
 
-## Useful Links
+## 🎯 技術亮點
 
-Learn more about the power of Turborepo:
+### 語音處理
+- **VAD 技術**: WebRTC VAD 用於準確的語音活動檢測
+- **滑動窗口**: 3-15 秒動態音頻片段，2 秒重疊上下文
+- **智能分段**: 基於語音比例和停頓檢測的自適應處理
 
-- [Tasks](https://turborepo.com/docs/crafting-your-repository/running-tasks)
-- [Caching](https://turborepo.com/docs/crafting-your-repository/caching)
-- [Remote Caching](https://turborepo.com/docs/core-concepts/remote-caching)
-- [Filtering](https://turborepo.com/docs/crafting-your-repository/running-tasks#using-filters)
-- [Configuration Options](https://turborepo.com/docs/reference/configuration)
-- [CLI Usage](https://turborepo.com/docs/reference/command-line-reference)
+### AI 模型
+- **Whisper Small**: 244M 參數，比 base 模型準確度大幅提升
+- **NLLB-200**: Facebook 的多語言翻譯模型，支援繁體中文
+- **兩步翻譯**: 日語 → 英語 → 繁體中文，確保翻譯品質
+
+### 前端體驗
+- **SSE 串流**: 即時結果推送
+- **部分結果**: 低信心度結果帶「...」標示
+- **結果更新**: 智能去重和片段替換機制
+
+## 📊 效能特色
+
+- **GPU 加速**: 針對 NVIDIA GPU 優化，特別是 RTX 5090
+- **記憶體管理**: 動態 GPU 記憶體清理和優化
+- **本地處理**: 無網路延遲，隱私保護
+- **即時處理**: 低延遲語音轉錄和翻譯
+
+## 🔒 安全性
+
+- **本地限制**: 僅接受 127.0.0.1 和 localhost 連線
+- **CORS 保護**: 限制本地來源
+- **本地模型**: 所有處理在本地進行，無外部 API 呼叫
+
+## 📝 API 端點
+
+- `GET /` - 提供靜態前端
+- `GET /api/health` - 健康檢查
+- `POST /api/start` - 啟動翻譯服務
+- `POST /api/stop` - 停止翻譯服務
+- `GET /api/status` - 服務狀態
+- `GET /api/translations` - SSE 即時翻譯串流
+
+## 🛠️ 故障排除
+
+### 常見問題
+- **無 CUDA 設備**: 檢查 NVIDIA 驅動程式和 CUDA toolkit 安裝
+- **音頻捕獲問題**: 驗證 Windows 音頻服務和麥克風權限
+- **模型載入**: 首次使用需要網路連線下載模型
+- **虛擬環境**: 使用 `npm run clean` 和 `npm install` 重建 Python 環境
+
+### 系統檢查
+```bash
+npm run check  # 診斷 GPU、CUDA、模型和音頻設備
+```
+
+## 📈 模型管理
+
+- **首次執行**: 模型自動下載（約 2-5GB）
+- **快取位置**: 模型快取在 `~/.cache/` 目錄
+- **CUDA 優化**: 使用 PyTorch nightly build 確保 RTX 5090 相容性
+
+## 🤝 貢獻
+
+這是一個正在開發中的專案。如需了解實作細節，請參閱 `docs/` 目錄中的開發文件。
+
+## 📄 授權
+
+MIT License

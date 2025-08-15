@@ -20,15 +20,32 @@
         </div>
         
         <div class="translation-area">
-            <div class="original-text">
-                <h3>原文</h3>
-                <div id="originalText">點擊開始按鈕開始翻譯...</div>
-            </div>
-            <div class="translated-text">
-                <h3>譯文</h3>
-                <div id="translatedText"></div>
+            <div class="translation-history">
+                <div class="history-header">
+                    <div class="original-header">
+                        <h3>原文</h3>
+                    </div>
+                    <div class="translated-header">
+                        <h3>譯文</h3>
+                    </div>
+                </div>
+                <div id="translationHistoryList" class="history-list">
+                    <div class="empty-state">點擊開始按鈕開始翻譯...</div>
+                </div>
             </div>
         </div>
+
+        <!-- 句子項目模板 (隱藏，用於動態生成) -->
+        <template id="sentenceTemplate">
+            <div class="sentence-item" data-segment-id="">
+                <div class="sentence-original">
+                    <span class="sentence-text"></span>
+                </div>
+                <div class="sentence-translated">
+                    <span class="sentence-text"></span>
+                </div>
+            </div>
+        </template>
     </div>
     
     <script src="/js/app.js"></script>
