@@ -18,6 +18,8 @@ import os
 import warnings
 import logging
 from .vad_detector import VADDetector
+from .audio_buffer import AudioBuffer, AudioSegment
+from .config import config
 
 # Suppress warnings
 warnings.filterwarnings("ignore")
@@ -52,6 +54,15 @@ class TranslatorService:
         # Initialize VAD detector
         self.vad_detector = VADDetector(sample_rate=self.RATE, aggressiveness=vad_aggressiveness)
         logger.info(f"VAD detector initialized with aggressiveness={vad_aggressiveness}")
+        
+        # Initialize audio buffer for sliding window
+        self.audio_buffer = AudioBuffer(
+            sample_rate=self.RATE,
+            max_duration=config.vad.max_segment_duration,  # 15 seconds max
+            overlap_duration=2.0,  # 2 seconds overlap for context
+            min_duration=config.vad.min_segment_duration  # 3 seconds minimum
+        )
+        logger.info("Audio buffer initialized for sliding window processing")
         
         # Queues for audio processing
         self.audio_queue = queue.Queue()
@@ -154,44 +165,72 @@ class TranslatorService:
             except Exception as e:
                 logger.error(f"Failed to connect system audio: {e}")
         
-        logger.info("Starting audio capture...")
+        logger.info("Starting audio capture with sliding window...")
+        
+        # Track time for periodic checks
+        last_check_time = time.time()
+        check_interval = 0.1  # Check every 100ms
         
         while self.running:
-            audio_data = []
+            # Read audio chunk
+            combined_audio = np.zeros(self.CHUNK, dtype=np.int16)
             
-            # Collect audio for RECORD_SECONDS
-            for _ in range(0, int(self.RATE / self.CHUNK * self.RECORD_SECONDS)):
-                combined_audio = np.zeros(self.CHUNK, dtype=np.int16)
-                
-                # Read from microphone
-                if mic_stream and mic_stream.is_active():
-                    try:
-                        mic_data = mic_stream.read(self.CHUNK, exception_on_overflow=False)
-                        mic_array = np.frombuffer(mic_data, dtype=np.int16)
-                        combined_audio += mic_array[:self.CHUNK]
-                    except:
-                        pass
-                
-                # Read from system audio
-                if system_stream and system_stream.is_active():
-                    try:
-                        system_data = system_stream.read(self.CHUNK, exception_on_overflow=False)
-                        system_array = np.frombuffer(system_data, dtype=np.int16)
-                        # Handle multi-channel audio by averaging
-                        if len(system_array) > self.CHUNK:
-                            system_array = system_array.reshape(-1, 2).mean(axis=1).astype(np.int16)
-                        combined_audio += system_array[:self.CHUNK]
-                    except:
-                        pass
-                
-                audio_data.append(combined_audio)
+            # Read from microphone
+            if mic_stream and mic_stream.is_active():
+                try:
+                    mic_data = mic_stream.read(self.CHUNK, exception_on_overflow=False)
+                    mic_array = np.frombuffer(mic_data, dtype=np.int16)
+                    combined_audio += mic_array[:self.CHUNK]
+                except:
+                    pass
             
-            # Convert to float32 for Whisper
-            audio_array = np.concatenate(audio_data).astype(np.float32) / 32768.0
+            # Read from system audio
+            if system_stream and system_stream.is_active():
+                try:
+                    system_data = system_stream.read(self.CHUNK, exception_on_overflow=False)
+                    system_array = np.frombuffer(system_data, dtype=np.int16)
+                    # Handle multi-channel audio by averaging
+                    if len(system_array) > self.CHUNK:
+                        system_array = system_array.reshape(-1, 2).mean(axis=1).astype(np.int16)
+                    combined_audio += system_array[:self.CHUNK]
+                except:
+                    pass
             
-            # Add to queue for processing (only if there's sound)
-            if np.abs(audio_array).mean() > 0.001:
-                self.audio_queue.put(audio_array)
+            # Convert to float32 and append to buffer
+            audio_float = combined_audio.astype(np.float32) / 32768.0
+            self.audio_buffer.append(audio_float)
+            
+            # Check if we should process the buffer
+            current_time = time.time()
+            if current_time - last_check_time >= check_interval:
+                last_check_time = current_time
+                
+                # Get current buffer
+                buffer_data = self.audio_buffer.get_buffer_with_context()
+                buffer_duration = self.audio_buffer.get_duration()
+                
+                # Check for long silence (clear buffer if detected)
+                if buffer_duration > config.vad.long_silence_duration:
+                    if self.audio_buffer.detect_long_silence(self.vad_detector, config.vad.long_silence_duration):
+                        logger.info("Long silence detected, clearing buffer")
+                        self.audio_buffer.clear(preserve_overlap=False)
+                        continue
+                
+                # Check if we should process the buffer
+                should_process, reason = self.should_process_audio(buffer_data, buffer_duration)
+                
+                if should_process:
+                    logger.info(f"Processing audio segment: duration={buffer_duration:.2f}s, reason={reason}")
+                    
+                    # Extract segment for processing
+                    segment = self.audio_buffer.extract_segment(preserve_overlap=True)
+                    if segment:
+                        # Add segment to processing queue
+                        self.audio_queue.put(segment)
+                        
+                        # Log buffer statistics
+                        stats = self.audio_buffer.get_statistics()
+                        logger.debug(f"Buffer stats after extraction: {stats}")
         
         # Clean up
         if mic_stream:
@@ -205,8 +244,20 @@ class TranslatorService:
         """Process audio from queue"""
         while self.running:
             try:
-                # Get audio from queue
-                audio_data = self.audio_queue.get(timeout=1)
+                # Get audio segment from queue
+                segment = self.audio_queue.get(timeout=1)
+                
+                # Handle both AudioSegment and raw array for backward compatibility
+                if isinstance(segment, AudioSegment):
+                    audio_data = segment.data
+                    segment_timestamp = segment.timestamp
+                    segment_duration = segment.duration
+                    logger.debug(f"Processing segment: duration={segment_duration:.2f}s, samples={len(audio_data)}")
+                else:
+                    # Legacy support for raw audio array
+                    audio_data = segment
+                    segment_timestamp = time.time()
+                    segment_duration = len(audio_data) / self.RATE
                 
                 # Transcribe with Whisper
                 with torch.no_grad():
@@ -229,13 +280,14 @@ class TranslatorService:
                         translated_text = self.translate(text, language)
                         logger.info(f"[Traditional Chinese] {translated_text}")
                         
-                        # Create result object
+                        # Create result object with segment info
                         result_obj = {
                             "type": "transcription",
                             "language": language,
                             "text": text,
                             "translation": translated_text,
-                            "timestamp": time.time()
+                            "timestamp": segment_timestamp,
+                            "duration": segment_duration
                         }
                         
                         # Send to result queue if available

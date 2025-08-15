@@ -13,14 +13,16 @@
 
 ## 相關檔案
 
-- `apps/backend/src/translator_service.py` - 核心音頻處理服務，需要重構以支援 VAD + 滑動窗口（已添加 VAD 支援）
+- `apps/backend/src/translator_service.py` - 核心音頻處理服務，需要重構以支援 VAD + 滑動窗口（已完成 VAD + 滑動窗口）
 - `apps/backend/src/main.py` - Flask API 服務器，需要更新 SSE 事件格式
 - `apps/backend/requirements.txt` - 需要添加 VAD 套件依賴（已完成）
 - `apps/backend/static/js/app.js` - 前端 JavaScript（已完成，可能需要微調以支援新的 API 格式）
 - `acceptance.feature` - Gherkin 格式的驗收測試場景
 - `apps/backend/src/vad_detector.py` - VAD 檢測模組（新增）
 - `apps/backend/src/config.py` - 配置管理模組（新增）
+- `apps/backend/src/audio_buffer.py` - 滑動窗口音頻緩衝模組（新增）
 - `apps/backend/src/test_vad.py` - VAD 測試腳本（新增）
+- `apps/backend/src/test_sliding_window.py` - 滑動窗口測試腳本（新增）
 
 ## 任務
 
@@ -31,7 +33,7 @@
   - 1.4 添加 VAD 敏感度配置選項，平衡延遲和準確性
   - 1.5 實作錯誤處理機制，當 VAD 套件不可用時回退到音量閾值檢測
 
-- [ ] 2. 實作滑動窗口音頻緩衝機制
+- [x] 2. 實作滑動窗口音頻緩衝機制
   - 2.1 重構 capture_audio() 方法，從固定 2 秒改為動態滑動窗口
   - 2.2 實作 AudioBuffer 類別來管理滑動窗口（最大 15 秒容量）
   - 2.3 實作重疊音頻保留機制（1.5-3 秒重疊）
@@ -77,6 +79,7 @@
 
 - [ ] 8. 清理測試檔案
   - 8.1 移除 test_vad.py 測試腳本
-  - 8.2 清理任何開發過程中產生的臨時測試檔案
-  - 8.3 確保只保留生產環境需要的檔案
-  - 8.4 更新相關文件，移除測試檔案的引用
+  - 8.2 移除 test_sliding_window.py 測試腳本
+  - 8.3 清理任何開發過程中產生的臨時測試檔案
+  - 8.4 確保只保留生產環境需要的檔案
+  - 8.5 更新相關文件，移除測試檔案的引用
