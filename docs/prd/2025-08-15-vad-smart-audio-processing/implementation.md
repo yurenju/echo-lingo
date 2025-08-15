@@ -22,9 +22,11 @@
 - `apps/backend/src/config.py` - 配置管理模組（新增）
 - `apps/backend/src/audio_buffer.py` - 滑動窗口音頻緩衝模組（新增）
 - `apps/backend/src/audio_processor.py` - 動態音頻處理模組（新增）
+- `apps/backend/src/segment_tracker.py` - 音頻片段追蹤與去重模組（新增）
 - `apps/backend/src/test_vad.py` - VAD 測試腳本（新增）
 - `apps/backend/src/test_sliding_window.py` - 滑動窗口測試腳本（新增）
 - `apps/backend/src/test_dynamic_processing.py` - 動態處理測試腳本（新增）
+- `apps/backend/src/test_segment_tracking.py` - 片段追蹤測試腳本（新增）
 
 ## 任務
 
@@ -49,7 +51,7 @@
   - 3.4 保持與現有 Whisper + NLLB 模型的完全相容性
   - 3.5 優化 GPU 記憶體使用，確保長音頻片段不會造成 CUDA OOM
 
-- [ ] 4. 實作音頻片段 ID 和結果更新機制
+- [x] 4. 實作音頻片段 ID 和結果更新機制
   - 4.1 為每個音頻片段生成唯一 ID（timestamp + hash）
   - 4.2 實作片段追蹤機制，能夠識別哪些片段需要被更新的結果替換
   - 4.3 添加 "replaces" 欄位邏輯，支援新結果替換舊結果
@@ -83,6 +85,7 @@
   - 8.1 移除 test_vad.py 測試腳本
   - 8.2 移除 test_sliding_window.py 測試腳本
   - 8.3 移除 test_dynamic_processing.py 測試腳本
-  - 8.4 清理任何開發過程中產生的臨時測試檔案
-  - 8.5 確保只保留生產環境需要的檔案
-  - 8.6 更新相關文件，移除測試檔案的引用
+  - 8.4 移除 test_segment_tracking.py 測試腳本
+  - 8.5 清理任何開發過程中產生的臨時測試檔案
+  - 8.6 確保只保留生產環境需要的檔案
+  - 8.7 更新相關文件，移除測試檔案的引用

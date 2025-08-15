@@ -21,6 +21,7 @@ from .vad_detector import VADDetector
 from .audio_buffer import AudioBuffer, AudioSegment
 from .config import config
 from .audio_processor import AudioProcessor, ProcessingResult
+from .segment_tracker import SegmentTracker, SegmentMetadata, TranscriptionResult
 
 # Suppress warnings
 warnings.filterwarnings("ignore")
@@ -94,6 +95,12 @@ class TranslatorService:
             translation_model=self.translation_model,
             tokenizer=self.tokenizer,
             device=self.device
+        )
+        
+        # Initialize segment tracker for result management
+        self.segment_tracker = SegmentTracker(
+            max_history=50,
+            similarity_threshold=0.8
         )
         
         logger.info("Models loaded successfully!")
@@ -234,6 +241,26 @@ class TranslatorService:
                     # Extract segment for processing
                     segment = self.audio_buffer.extract_segment(preserve_overlap=True)
                     if segment:
+                        # Track segment with overlap info
+                        overlap_start = None
+                        overlap_end = None
+                        if self.audio_buffer.get_overlap_ratio() > 0:
+                            overlap_samples = len(self.audio_buffer.overlap_buffer)
+                            overlap_start = 0
+                            overlap_end = overlap_samples
+                        
+                        # Track in segment tracker
+                        segment_metadata = self.segment_tracker.track_segment(
+                            audio_data=segment.data,
+                            timestamp=segment.timestamp,
+                            duration=segment.duration,
+                            overlap_start=overlap_start,
+                            overlap_end=overlap_end
+                        )
+                        
+                        # Add segment ID to the segment object
+                        segment.segment_id = segment_metadata.segment_id
+                        
                         # Add segment to processing queue
                         self.audio_queue.put(segment)
                         
@@ -251,8 +278,16 @@ class TranslatorService:
     
     def process_audio(self):
         """Process audio from queue with dynamic segment handling"""
+        last_cleanup_time = time.time()
+        cleanup_interval = 60.0  # Clean up every minute
+        
         while self.running:
             try:
+                # Periodic cleanup of old segments
+                current_time = time.time()
+                if current_time - last_cleanup_time > cleanup_interval:
+                    self.segment_tracker.cleanup_old_segments(max_age_seconds=300)
+                    last_cleanup_time = current_time
                 # Get audio segment from queue
                 segment = self.audio_queue.get(timeout=1)
                 
@@ -261,12 +296,14 @@ class TranslatorService:
                     audio_data = segment.data
                     segment_timestamp = segment.timestamp
                     segment_duration = segment.duration
-                    logger.info(f"Processing segment: duration={segment_duration:.2f}s, samples={len(audio_data)}")
+                    segment_id = segment.segment_id or self.segment_tracker.generate_segment_id(segment_timestamp, audio_data)
+                    logger.info(f"Processing segment {segment_id}: duration={segment_duration:.2f}s, samples={len(audio_data)}")
                 else:
                     # Legacy support for raw audio array
                     audio_data = segment
                     segment_timestamp = time.time()
                     segment_duration = len(audio_data) / self.RATE
+                    segment_id = self.segment_tracker.generate_segment_id(segment_timestamp, audio_data)
                 
                 # Use AudioProcessor for optimized processing
                 result = self.audio_processor.process_segment(
@@ -280,24 +317,42 @@ class TranslatorService:
                     if result.translation:
                         logger.info(f"[Traditional Chinese] {result.translation}")
                     
-                    # Create result object with enhanced info
-                    result_obj = {
-                        "type": "transcription",
-                        "language": result.language,
-                        "text": result.text,
-                        "translation": result.translation,
-                        "timestamp": segment_timestamp,
-                        "duration": segment_duration,
-                        "confidence": result.confidence,
-                        "segment_info": result.segment_info
-                    }
+                    # Track result and check for updates/duplicates
+                    tracked_result = self.segment_tracker.track_result(
+                        segment_id=segment_id,
+                        text=result.text,
+                        translation=result.translation,
+                        language=result.language,
+                        confidence=result.confidence
+                    )
                     
-                    # Send to result queue if available
-                    if self.result_queue:
-                        try:
-                            self.result_queue.put_nowait(result_obj)
-                        except queue.Full:
-                            logger.warning("Result queue is full")
+                    # Determine if we should send this result
+                    should_send = self.segment_tracker.should_send_result(tracked_result)
+                    
+                    if should_send:
+                        # Create result object with tracking info
+                        result_obj = {
+                            "type": "transcription" if not tracked_result.is_update else "update",
+                            "segment_id": segment_id,
+                            "language": result.language,
+                            "text": result.text,
+                            "translation": result.translation,
+                            "timestamp": segment_timestamp,
+                            "duration": segment_duration,
+                            "confidence": result.confidence,
+                            "segment_info": result.segment_info,
+                            "replaces": tracked_result.replaces  # ID of segment this replaces
+                        }
+                        
+                        # Send to result queue if available
+                        if self.result_queue:
+                            try:
+                                self.result_queue.put_nowait(result_obj)
+                                logger.debug(f"Sent result for segment {segment_id}, update={tracked_result.is_update}")
+                            except queue.Full:
+                                logger.warning("Result queue is full")
+                    else:
+                        logger.debug(f"Skipped duplicate/similar result for segment {segment_id} (similarity={tracked_result.similarity_score:.2f})")
                     
             except queue.Empty:
                 continue

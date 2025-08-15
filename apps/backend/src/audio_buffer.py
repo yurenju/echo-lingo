@@ -20,6 +20,7 @@ class AudioSegment:
     timestamp: float
     duration: float
     sample_rate: int
+    segment_id: Optional[str] = None  # Unique segment identifier
     
     def __post_init__(self):
         """Calculate duration from data if not provided"""
