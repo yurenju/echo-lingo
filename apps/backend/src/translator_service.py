@@ -44,16 +44,17 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 class TranslatorService:
-    def __init__(self, preferred_language=None, vad_aggressiveness=2):
+    def __init__(self, preferred_language='ja', vad_aggressiveness=2):
         """Initialize the translator service
         
         Args:
-            preferred_language: 'ja', 'en', or None for auto-detect
+            preferred_language: 'ja', 'en', or None for auto-detect (default: 'ja' for Japanese content)
             vad_aggressiveness: VAD aggressiveness level (0-3), default 2 for balanced
         """
         self.device = self.select_nvidia_gpu()
         logger.info(f"Using device: {self.device}")
         self.preferred_language = preferred_language  # Can be 'ja', 'en', or None
+        logger.info(f"Preferred language: {self.preferred_language if self.preferred_language else 'auto-detect'}")
         
         # Audio parameters (from POC)
         self.CHUNK = 1024
@@ -84,8 +85,10 @@ class TranslatorService:
         self.audio = pyaudio.PyAudio()
         
         # Load models
-        logger.info("Loading Whisper model...")
-        self.whisper_model = whisper.load_model("base", device=self.device)
+        logger.info("Loading Whisper model (small)...")
+        # Upgraded from 'base' to 'small' for better accuracy (especially for Japanese)
+        # small model: 244M parameters, ~2GB VRAM, much better accuracy than base (39M parameters)
+        self.whisper_model = whisper.load_model("small", device=self.device)
         
         logger.info("Loading NLLB translation model (Traditional Chinese support)...")
         # Using NLLB-200 distilled version (smaller but still accurate)
@@ -322,6 +325,11 @@ class TranslatorService:
                 )
                 
                 if result:
+                    # Filter out low confidence results (threshold: 0.5)
+                    if result.confidence < 0.5:
+                        logger.info(f"[FILTERED] Low confidence result (confidence={result.confidence:.2f}): {result.text[:50]}...")
+                        continue
+                    
                     logger.info(f"[Original-{result.language}] {result.text}")
                     if result.translation:
                         logger.info(f"[Traditional Chinese] {result.translation}")
@@ -357,11 +365,15 @@ class TranslatorService:
                         if self.result_queue:
                             try:
                                 self.result_queue.put_nowait(result_obj)
-                                logger.debug(f"Sent result for segment {segment_id}, update={tracked_result.is_update}")
+                                # Use INFO level to track updates
+                                if tracked_result.is_update and tracked_result.replaces:
+                                    logger.info(f"[UPDATE] Segment {segment_id} replaces {tracked_result.replaces} (similarity={tracked_result.similarity_score:.2f})")
+                                else:
+                                    logger.debug(f"Sent result for segment {segment_id}")
                             except queue.Full:
                                 logger.warning("Result queue is full")
                     else:
-                        logger.debug(f"Skipped duplicate/similar result for segment {segment_id} (similarity={tracked_result.similarity_score:.2f})")
+                        logger.info(f"[SKIP] Duplicate result for segment {segment_id} (similarity={tracked_result.similarity_score:.2f})")
                     
             except queue.Empty:
                 continue
