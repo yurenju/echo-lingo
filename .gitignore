@@ -38,3 +38,6 @@ yarn-error.log*
 *.pem
 
 reference
+
+# Claude settings
+.claude/settings.local.json
