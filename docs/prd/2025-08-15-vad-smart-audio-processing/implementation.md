@@ -14,9 +14,9 @@
 ## 相關檔案
 
 - `apps/backend/src/translator_service.py` - 核心音頻處理服務，需要重構以支援 VAD + 滑動窗口（已完成 VAD + 滑動窗口）
-- `apps/backend/src/main.py` - Flask API 服務器，需要更新 SSE 事件格式
+- `apps/backend/src/main.py` - Flask API 服務器，需要更新 SSE 事件格式（已完成）
 - `apps/backend/requirements.txt` - 需要添加 VAD 套件依賴（已完成）
-- `apps/backend/static/js/app.js` - 前端 JavaScript（已完成，可能需要微調以支援新的 API 格式）
+- `apps/backend/static/js/app.js` - 前端 JavaScript（已更新支援新的 API 格式）
 - `acceptance.feature` - Gherkin 格式的驗收測試場景
 - `apps/backend/src/vad_detector.py` - VAD 檢測模組（新增）
 - `apps/backend/src/config.py` - 配置管理模組（新增）
@@ -58,7 +58,7 @@
   - 4.4 實作結果去重機制，避免重複或雷同的翻譯結果
   - 4.5 添加片段生命週期管理，定期清理過期的片段追蹤資訊
 
-- [ ] 5. 更新 API 事件格式和 SSE 實作
+- [x] 5. 更新 API 事件格式和 SSE 實作
   - 5.1 修改 main.py 中的 SSE 事件格式，添加 segment_id 和 replaces 欄位
   - 5.2 實作 "update" 類型的 SSE 事件，用於翻譯結果更新
   - 5.3 確保 API 回傳單一最新翻譯結果（不需要歷史列表）
@@ -86,6 +86,7 @@
   - 8.2 移除 test_sliding_window.py 測試腳本
   - 8.3 移除 test_dynamic_processing.py 測試腳本
   - 8.4 移除 test_segment_tracking.py 測試腳本
-  - 8.5 清理任何開發過程中產生的臨時測試檔案
-  - 8.6 確保只保留生產環境需要的檔案
-  - 8.7 更新相關文件，移除測試檔案的引用
+  - 8.5 移除 test_sse_events.py 測試腳本
+  - 8.6 清理任何開發過程中產生的臨時測試檔案
+  - 8.7 確保只保留生產環境需要的檔案
+  - 8.8 更新相關文件，移除測試檔案的引用

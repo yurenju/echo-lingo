@@ -117,11 +117,18 @@ def stop_translation():
 @app.route('/api/status', methods=['GET'])
 def get_status():
     """Get service status"""
-    return jsonify({
+    status = {
         "running": translator.running if translator else False,
         "initialized": translator is not None,
-        "queue_size": result_queue.qsize()
-    })
+        "queue_size": result_queue.qsize(),
+        "connected_clients": len(clients)
+    }
+    
+    # Add segment tracking statistics if available
+    if translator and hasattr(translator, 'segment_tracker'):
+        status["segment_tracking"] = translator.segment_tracker.get_statistics()
+    
+    return jsonify(status)
 
 @app.route('/api/translations')
 def translation_stream():
@@ -168,17 +175,46 @@ def broadcast_results():
             # Get result from translator
             result = result_queue.get(timeout=1)
             
-            # Add type and timestamp to result if not present
+            # Ensure result is a dict and has required fields
             if isinstance(result, dict):
+                # Ensure type field exists (transcription, update, or heartbeat)
                 if 'type' not in result:
-                    result['type'] = 'translation'
+                    result['type'] = 'transcription'
+                
+                # Add timestamp if not present
                 if 'timestamp' not in result:
                     result['timestamp'] = time.time()
+                
+                # Log update events for debugging
+                if result.get('type') == 'update' and result.get('replaces'):
+                    logger.debug(f"Broadcasting update for segment {result.get('segment_id')} replacing {result.get('replaces')}")
+                
+                # Format SSE event based on type
+                event_data = {
+                    'type': result.get('type', 'transcription'),
+                    'segment_id': result.get('segment_id'),
+                    'language': result.get('language'),
+                    'text': result.get('text'),
+                    'translation': result.get('translation'),
+                    'timestamp': result.get('timestamp'),
+                    'duration': result.get('duration'),
+                    'confidence': result.get('confidence'),
+                }
+                
+                # Add optional fields
+                if result.get('replaces'):
+                    event_data['replaces'] = result['replaces']
+                
+                if result.get('segment_info'):
+                    event_data['segment_info'] = result['segment_info']
+            else:
+                # Fallback for non-dict results
+                event_data = {'type': 'message', 'data': str(result), 'timestamp': time.time()}
             
             # Send to all connected clients
             for client_queue in clients[:]:  # Copy list to avoid modification during iteration
                 try:
-                    client_queue.put_nowait(result)
+                    client_queue.put_nowait(event_data)
                 except queue.Full:
                     logger.warning("Client queue full, skipping")
                 except:

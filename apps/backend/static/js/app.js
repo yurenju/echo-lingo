@@ -85,12 +85,25 @@ class TranslationClient {
                 const data = JSON.parse(event.data);
                 console.log('SSE message received:', data);
                 
-                if (data.type === 'translation' || data.type === 'transcription') {
+                if (data.type === 'transcription') {
+                    // New transcription
+                    this.displayTranslation(data);
+                } else if (data.type === 'update') {
+                    // Update to previous transcription
+                    console.log(`Update for segment ${data.segment_id}, replacing ${data.replaces}`);
+                    this.displayTranslation(data);
+                } else if (data.type === 'translation') {
+                    // Legacy format support
                     this.displayTranslation(data);
                 } else if (data.type === 'connected') {
                     console.log('SSE connection established');
                 } else if (data.type === 'heartbeat') {
                     // Heartbeat - keep connection alive
+                }
+                
+                // Log segment info if available
+                if (data.segment_id) {
+                    console.log(`Segment ${data.segment_id}: duration=${data.duration?.toFixed(2)}s, confidence=${data.confidence?.toFixed(2)}`);
                 }
             } catch (error) {
                 console.error('Error parsing SSE data:', error);
@@ -171,6 +184,16 @@ class TranslationClient {
             const data = await response.json();
             
             console.log('Current status:', data);
+            
+            // Log segment tracking statistics if available
+            if (data.segment_tracking) {
+                console.log('Segment tracking stats:', {
+                    totalSegments: data.segment_tracking.total_segments,
+                    totalUpdates: data.segment_tracking.total_updates,
+                    duplicatesFiltered: data.segment_tracking.total_duplicates,
+                    activeSegments: data.segment_tracking.active_segments
+                });
+            }
             
             if (data.running) {
                 this.connectSSE();
