@@ -5,8 +5,9 @@ Flask backend server for Echo Lingo
 Provides REST API and SSE for real-time translation
 """
 
-from flask import Flask, Response, jsonify, request
+from flask import Flask, Response, jsonify, request, send_from_directory
 from flask_cors import CORS
+import os
 import json
 import queue
 import threading
@@ -23,9 +24,10 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-# Initialize Flask app
-app = Flask(__name__)
-CORS(app)  # Required for Electron frontend
+# Initialize Flask app with static folder
+app = Flask(__name__, static_folder='../static')
+# CORS only for local access
+CORS(app, origins=['http://127.0.0.1:8000', 'http://localhost:8000'])
 
 # Global instances
 translator = None
@@ -44,6 +46,25 @@ def initialize_translator():
     except Exception as e:
         logger.error(f"Failed to initialize translator: {e}")
         return False
+
+# Static file serving routes
+@app.route('/')
+def index():
+    """Serve the main HTML page"""
+    return send_from_directory(app.static_folder, 'index.html')
+
+@app.route('/<path:path>')
+def static_files(path):
+    """Serve static files (CSS, JS, etc.)"""
+    # Skip API routes
+    if path.startswith('api/'):
+        return "Not Found", 404
+    # Check if it's a directory, serve index.html
+    file_path = os.path.join(app.static_folder, path)
+    if os.path.isdir(file_path):
+        return send_from_directory(file_path, 'index.html')
+    # Serve the requested file
+    return send_from_directory(app.static_folder, path)
 
 @app.route('/api/health', methods=['GET'])
 def health_check():
@@ -147,6 +168,13 @@ def broadcast_results():
             # Get result from translator
             result = result_queue.get(timeout=1)
             
+            # Add type and timestamp to result if not present
+            if isinstance(result, dict):
+                if 'type' not in result:
+                    result['type'] = 'translation'
+                if 'timestamp' not in result:
+                    result['timestamp'] = time.time()
+            
             # Send to all connected clients
             for client_queue in clients[:]:  # Copy list to avoid modification during iteration
                 try:
@@ -178,9 +206,9 @@ if __name__ == "__main__":
     # Initialize translator on startup (optional, can be lazy-loaded)
     # initialize_translator()
     
-    # Run Flask app
+    # Run Flask app - bind to localhost only for security
     app.run(
-        host="0.0.0.0",
+        host="127.0.0.1",  # Only local access
         port=8000,
         debug=False,  # Set to False in production
         threaded=True  # Enable threading for SSE
