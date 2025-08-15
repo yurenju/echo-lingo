@@ -17,11 +17,20 @@ from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
 import os
 import warnings
 import logging
-from .vad_detector import VADDetector
-from .audio_buffer import AudioBuffer, AudioSegment
-from .config import config
-from .audio_processor import AudioProcessor, ProcessingResult
-from .segment_tracker import SegmentTracker, SegmentMetadata, TranscriptionResult
+try:
+    # Try relative imports first (when used as a module)
+    from .vad_detector import VADDetector
+    from .audio_buffer import AudioBuffer, AudioSegment
+    from .config import config
+    from .audio_processor import AudioProcessor, ProcessingResult
+    from .segment_tracker import SegmentTracker, SegmentMetadata, TranscriptionResult
+except ImportError:
+    # Fall back to absolute imports (when run directly)
+    from vad_detector import VADDetector
+    from audio_buffer import AudioBuffer, AudioSegment
+    from config import config
+    from audio_processor import AudioProcessor, ProcessingResult
+    from segment_tracker import SegmentTracker, SegmentMetadata, TranscriptionResult
 
 # Suppress warnings
 warnings.filterwarnings("ignore")
