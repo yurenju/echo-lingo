@@ -3,14 +3,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Echo Lingo</title>
+    <title>Echo Lingo 即時翻譯</title>
     <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
-    <!-- Placeholder for HTML structure - will be implemented in Task 3 -->
     <div class="container">
-        <h1>Echo Lingo</h1>
-        <p>Frontend structure will be implemented in the next task.</p>
+        <header>
+            <h1>Echo Lingo 即時翻譯</h1>
+            <div class="status-indicator">
+                <span id="status">未連線</span>
+            </div>
+        </header>
+        
+        <div class="controls">
+            <button id="toggleBtn" class="btn-primary">開始</button>
+        </div>
+        
+        <div class="translation-area">
+            <div class="original-text">
+                <h3>原文</h3>
+                <div id="originalText">點擊開始按鈕開始翻譯...</div>
+            </div>
+            <div class="translated-text">
+                <h3>譯文</h3>
+                <div id="translatedText"></div>
+            </div>
+        </div>
     </div>
     
     <script src="/js/app.js"></script>

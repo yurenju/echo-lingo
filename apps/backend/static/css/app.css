@@ -1,5 +1,5 @@
 /* Echo Lingo - Main Stylesheet */
-/* Placeholder styles - will be fully implemented in Task 5 */
+/* Dark theme real-time translation interface */
 
 * {
     margin: 0;
@@ -12,6 +12,7 @@ body {
     background: #1a1a1a;
     color: #ffffff;
     min-height: 100vh;
+    line-height: 1.6;
 }
 
 .container {
@@ -20,12 +21,202 @@ body {
     padding: 2rem;
 }
 
-/* Temporary placeholder styles */
-h1 {
-    font-size: 2rem;
-    margin-bottom: 1rem;
+/* Header Section */
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #333;
 }
 
-p {
+h1 {
+    font-size: 2rem;
+    font-weight: 600;
+    color: #ffffff;
+}
+
+/* Status Indicator */
+.status-indicator {
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    background: #333;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.status-disconnected {
     color: #999;
+}
+
+.status-connected {
+    color: #4CAF50;
+    background: rgba(76, 175, 80, 0.1);
+}
+
+.status-error {
+    color: #f44336;
+    background: rgba(244, 67, 54, 0.1);
+}
+
+.status-connecting {
+    color: #2196F3;
+    background: rgba(33, 150, 243, 0.1);
+}
+
+/* Controls Section */
+.controls {
+    text-align: center;
+    margin: 2rem 0;
+}
+
+.btn-primary {
+    background: #2196F3;
+    color: white;
+    border: none;
+    padding: 1rem 3rem;
+    font-size: 1.2rem;
+    font-weight: 500;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-family: inherit;
+}
+
+.btn-primary:hover:not(:disabled) {
+    background: #1976D2;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(33, 150, 243, 0.3);
+}
+
+.btn-primary:active {
+    transform: translateY(0);
+}
+
+.btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+/* Translation Area */
+.translation-area {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    margin-top: 3rem;
+}
+
+.original-text, .translated-text {
+    background: #2a2a2a;
+    padding: 2rem;
+    border-radius: 8px;
+    min-height: 200px;
+    border: 1px solid #333;
+    transition: border-color 0.3s ease;
+}
+
+.original-text:hover, .translated-text:hover {
+    border-color: #444;
+}
+
+.original-text h3, .translated-text h3 {
+    margin-bottom: 1rem;
+    color: #999;
+    font-size: 1rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+#originalText, #translatedText {
+    font-size: 1.5rem;
+    line-height: 1.8;
+    color: #ffffff;
+    word-wrap: break-word;
+    min-height: 120px;
+}
+
+#translatedText {
+    color: #e0e0e0;
+    font-style: italic;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .container {
+        padding: 1rem;
+    }
+    
+    header {
+        flex-direction: column;
+        gap: 1rem;
+        text-align: center;
+    }
+    
+    h1 {
+        font-size: 1.5rem;
+    }
+    
+    .translation-area {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+        margin-top: 2rem;
+    }
+    
+    .original-text, .translated-text {
+        padding: 1.5rem;
+        min-height: 150px;
+    }
+    
+    #originalText, #translatedText {
+        font-size: 1.25rem;
+        min-height: 80px;
+    }
+    
+    .btn-primary {
+        padding: 0.75rem 2rem;
+        font-size: 1rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .container {
+        padding: 0.5rem;
+    }
+    
+    .original-text, .translated-text {
+        padding: 1rem;
+    }
+    
+    #originalText, #translatedText {
+        font-size: 1.125rem;
+    }
+}
+
+/* Loading Animation */
+@keyframes pulse {
+    0%, 100% { 
+        opacity: 1; 
+    }
+    50% { 
+        opacity: 0.5; 
+    }
+}
+
+.status-connecting {
+    animation: pulse 2s infinite;
+}
+
+/* Focus and Accessibility */
+.btn-primary:focus {
+    outline: 2px solid #2196F3;
+    outline-offset: 2px;
+}
+
+/* Smooth transitions */
+* {
+    transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
 }
