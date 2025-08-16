@@ -13,7 +13,7 @@
 
 ## 相關檔案
 
-- `apps/backend/src/test_mp3.py` - 主要測試工具程式（新建）
+- `apps/backend/src/test_mp3.py` - 主要測試工具程式（已建立）
 - `apps/backend/src/batch_processor.py` - 批次音訊處理模組（已建立）
 - `apps/backend/src/vad_detector.py` - 現有 VAD 檢測模組（複用）
 - `apps/backend/src/audio_buffer.py` - 現有音訊緩衝區管理（複用）
@@ -46,7 +46,7 @@
   - 3.3 添加輸出格式配置（YAML 結構、欄位選擇）
   - 3.4 實作命令列參數覆蓋機制，允許透過參數調整配置
 
-- [ ] 4. 實作主要測試程式和命令列介面
+- [x] 4. 實作主要測試程式和命令列介面
   - 4.1 創建 `test_mp3.py` 主程式，實作命令列參數解析（使用 argparse）
   - 4.2 整合模型載入邏輯，複用現有的 Whisper 和 NLLB 模型初始化
   - 4.3 實作主要處理流程：讀取 MP3 → 切分 → 轉錄 → 翻譯 → 輸出
