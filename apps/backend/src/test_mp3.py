@@ -69,8 +69,8 @@ class MP3TestTool:
             config: Test tool configuration
         """
         self.config = config
-        self.device = self._select_device()
         self.logger = logging.getLogger(__name__)
+        self.device = self._select_device()
         
         self.logger.info(f"Initializing MP3 test tool on {self.device}")
         
