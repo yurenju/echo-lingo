@@ -14,7 +14,7 @@
 ## 相關檔案
 
 - `apps/backend/src/test_mp3.py` - 主要測試工具程式（新建）
-- `apps/backend/src/batch_processor.py` - 批次音訊處理模組（新建）
+- `apps/backend/src/batch_processor.py` - 批次音訊處理模組（已建立）
 - `apps/backend/src/vad_detector.py` - 現有 VAD 檢測模組（複用）
 - `apps/backend/src/audio_buffer.py` - 現有音訊緩衝區管理（複用）
 - `apps/backend/src/audio_processor.py` - 現有音訊處理邏輯（複用）
@@ -33,7 +33,7 @@
   - 1.5 確認現有的 PyTorch、Whisper、transformers 等相依性正常運作
   - 1.6 測試套件安裝：`.venv/Scripts/python.exe -c "import librosa, yaml; print('套件安裝成功')`
 
-- [ ] 2. 建立批次音訊處理器模組
+- [x] 2. 建立批次音訊處理器模組
   - 2.1 創建 `batch_processor.py` 模組，實作 `BatchAudioProcessor` 類別
   - 2.2 實作 MP3 檔案讀取功能，使用 librosa 載入音訊並轉換為 16kHz float32 格式
   - 2.3 實作批次切分邏輯，複用 `VADDetector` 和 `AudioBuffer` 但不使用即時串流
