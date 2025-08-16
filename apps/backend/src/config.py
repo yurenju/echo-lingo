@@ -6,7 +6,8 @@ Centralizes configuration for VAD and audio processing
 """
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field, asdict
+from typing import Dict, Any, Optional
 
 @dataclass
 class VADConfig:
@@ -49,6 +50,16 @@ class VADConfig:
             long_silence_duration=float(os.getenv('VAD_LONG_SILENCE_DURATION', '5.0')),
             volume_threshold=float(os.getenv('VAD_VOLUME_THRESHOLD', '0.01'))
         )
+    
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert to dictionary"""
+        return asdict(self)
+    
+    def update(self, **kwargs):
+        """Update configuration values"""
+        for key, value in kwargs.items():
+            if hasattr(self, key):
+                setattr(self, key, value)
 
 @dataclass
 class AudioConfig:
@@ -91,5 +102,126 @@ class AppConfig:
             debug_mode=os.getenv('DEBUG_MODE', 'false').lower() == 'true'
         )
 
-# Global config instance
+@dataclass
+class TestToolConfig:
+    """Configuration for MP3 test tool"""
+    # VAD configuration for testing
+    vad: VADConfig = field(default_factory=VADConfig)
+    
+    # Audio configuration
+    audio: AudioConfig = field(default_factory=AudioConfig)
+    
+    # Model configuration
+    whisper_model_size: str = "small"  # Whisper model size
+    preferred_language: Optional[str] = None  # 'ja', 'en', or None for auto-detect
+    
+    # Output configuration
+    output_format: str = "yaml"  # Output format (yaml, json)
+    include_audio_data: bool = False  # Include raw audio data in output
+    include_vad_details: bool = True  # Include detailed VAD information
+    include_processing_times: bool = True  # Include timing information
+    
+    # Performance configuration
+    use_gpu: bool = True  # Use GPU if available
+    batch_size: int = 1  # Batch size for processing
+    show_progress: bool = True  # Show progress during processing
+    
+    # Logging configuration
+    log_level: str = "INFO"  # Logging level
+    log_to_file: bool = True  # Log to file in addition to console
+    
+    @classmethod
+    def from_args(cls, args: Dict[str, Any]):
+        """Create config from command-line arguments
+        
+        Args:
+            args: Dictionary of command-line arguments
+            
+        Returns:
+            TestToolConfig instance
+        """
+        config = cls()
+        
+        # Update VAD settings from args
+        vad_args = {}
+        if 'vad_aggressiveness' in args and args['vad_aggressiveness'] is not None:
+            vad_args['aggressiveness'] = args['vad_aggressiveness']
+        if 'min_segment_duration' in args and args['min_segment_duration'] is not None:
+            vad_args['min_segment_duration'] = args['min_segment_duration']
+        if 'max_segment_duration' in args and args['max_segment_duration'] is not None:
+            vad_args['max_segment_duration'] = args['max_segment_duration']
+        if 'min_pause_duration' in args and args['min_pause_duration'] is not None:
+            vad_args['min_pause_duration'] = args['min_pause_duration']
+        
+        if vad_args:
+            config.vad.update(**vad_args)
+        
+        # Update other settings
+        if 'whisper_model' in args and args['whisper_model'] is not None:
+            config.whisper_model_size = args['whisper_model']
+        if 'language' in args and args['language'] is not None:
+            config.preferred_language = args['language']
+        if 'no_gpu' in args and args['no_gpu']:
+            config.use_gpu = False
+        if 'quiet' in args and args['quiet']:
+            config.show_progress = False
+        if 'verbose' in args and args['verbose']:
+            config.log_level = "DEBUG"
+        if 'include_audio' in args and args['include_audio']:
+            config.include_audio_data = True
+        
+        return config
+    
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert to dictionary for serialization"""
+        return {
+            'vad': self.vad.to_dict(),
+            'audio': asdict(self.audio),
+            'whisper_model_size': self.whisper_model_size,
+            'preferred_language': self.preferred_language,
+            'output_format': self.output_format,
+            'include_vad_details': self.include_vad_details,
+            'include_processing_times': self.include_processing_times,
+            'use_gpu': self.use_gpu,
+            'show_progress': self.show_progress,
+            'log_level': self.log_level
+        }
+
+@dataclass
+class YAMLOutputConfig:
+    """Configuration for YAML output formatting"""
+    # Field selection
+    include_metadata: bool = True
+    include_segments: bool = True
+    include_statistics: bool = True
+    
+    # Segment fields
+    segment_fields: list = field(default_factory=lambda: [
+        'id', 'start_time', 'end_time', 'duration',
+        'vad_info', 'transcription', 'translation',
+        'processing_time_ms'
+    ])
+    
+    # Metadata fields
+    metadata_fields: list = field(default_factory=lambda: [
+        'timestamp', 'input_file', 'duration', 'sample_rate',
+        'vad_parameters', 'model_info'
+    ])
+    
+    # Statistics fields
+    statistics_fields: list = field(default_factory=lambda: [
+        'total_segments', 'total_duration', 'processing_time',
+        'average_confidence', 'processing_speed'
+    ])
+    
+    # Formatting options
+    float_precision: int = 2  # Decimal places for float values
+    indent: int = 2  # YAML indentation
+    sort_keys: bool = False  # Sort dictionary keys
+    
+    def to_dict(self) -> Dict[str, Any]:
+        """Convert to dictionary"""
+        return asdict(self)
+
+# Global config instance for backward compatibility
 config = AppConfig.load()

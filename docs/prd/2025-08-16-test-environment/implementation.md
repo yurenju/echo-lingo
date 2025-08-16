@@ -19,7 +19,7 @@
 - `apps/backend/src/audio_buffer.py` - 現有音訊緩衝區管理（複用）
 - `apps/backend/src/audio_processor.py` - 現有音訊處理邏輯（複用）
 - `apps/backend/src/segment_tracker.py` - 現有片段追蹤器（複用）
-- `apps/backend/src/config.py` - 現有配置管理（擴展）
+- `apps/backend/src/config.py` - 現有配置管理（已擴展）
 - `apps/backend/requirements.txt` - Python 相依性清單（更新）
 - `acceptance.feature` - Gherkin 格式的驗收測試場景
 
@@ -40,7 +40,7 @@
   - 2.4 實作快速處理模式，一次性處理整個音訊檔案而非逐塊讀取
   - 2.5 添加記憶體管理邏輯，對長音訊檔案進行分段處理
 
-- [ ] 3. 重構並擴展配置管理系統
+- [x] 3. 重構並擴展配置管理系統
   - 3.1 擴展 `config.py` 添加測試工具專用配置類別 `TestConfig`
   - 3.2 實作可配置的 VAD 參數（積極度、最小/最大片段長度、停頓閾值）
   - 3.3 添加輸出格式配置（YAML 結構、欄位選擇）
