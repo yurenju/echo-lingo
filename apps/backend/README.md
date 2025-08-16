@@ -104,35 +104,6 @@ The server will start on `http://localhost:8000`
 3. Play a YouTube video in Japanese or English
 4. Watch translations appear in SSE stream
 
-### Test with MP3 Files
-
-Use the MP3 test tool to test transcription and translation with audio files:
-
-```bash
-# Basic usage
-python apps/backend/src/test_mp3.py fixtures/test-video.mp3
-
-# Specify output file
-python apps/backend/src/test_mp3.py fixtures/test-video.mp3 --output results/output.yaml
-
-# Adjust VAD parameters
-python apps/backend/src/test_mp3.py fixtures/test-video.mp3 --vad-aggressiveness 3 --min-segment-duration 5
-
-# Use different Whisper model
-python apps/backend/src/test_mp3.py fixtures/test-video.mp3 --whisper-model base
-
-# Disable GPU (use CPU)
-python apps/backend/src/test_mp3.py fixtures/test-video.mp3 --no-gpu
-
-# Enable verbose logging
-python apps/backend/src/test_mp3.py fixtures/test-video.mp3 --verbose
-```
-
-The tool will:
-- Process MP3 files using the same VAD segmentation as real-time mode
-- Generate YAML output with detailed segment information
-- Show processing statistics (speed, confidence, etc.)
-- Support batch processing faster than real-time
 
 ## Troubleshooting
 

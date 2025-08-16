@@ -115,6 +115,38 @@ npm run clean           # 清理 Python 環境
 - `GET /api/status` - 服務狀態
 - `GET /api/translations` - SSE 即時翻譯串流
 
+## 🧪 測試工具
+
+### MP3 檔案測試
+
+使用 MP3 測試工具來測試音頻檔案的轉錄和翻譯功能：
+
+```bash
+# 基本使用
+python apps/backend/src/test_mp3.py fixtures/test-video.mp3
+
+# 指定輸出檔案
+python apps/backend/src/test_mp3.py fixtures/test-video.mp3 --output results/output.yaml
+
+# 調整 VAD 參數
+python apps/backend/src/test_mp3.py fixtures/test-video.mp3 --vad-aggressiveness 3 --min-segment-duration 5
+
+# 使用不同的 Whisper 模型
+python apps/backend/src/test_mp3.py fixtures/test-video.mp3 --whisper-model base
+
+# 停用 GPU（使用 CPU）
+python apps/backend/src/test_mp3.py fixtures/test-video.mp3 --no-gpu
+
+# 啟用詳細日誌
+python apps/backend/src/test_mp3.py fixtures/test-video.mp3 --verbose
+```
+
+測試工具功能：
+- 使用與即時模式相同的 VAD 分段邏輯處理 MP3 檔案
+- 生成包含詳細片段資訊的 YAML 輸出
+- 顯示處理統計資料（速度、信心度等）
+- 支援批次處理，速度快於即時播放
+
 ## 🛠️ 故障排除
 
 ### 常見問題
