@@ -17,3 +17,7 @@ webrtcvad-wheels>=2.0.14  # Voice Activity Detection (Google WebRTC VAD with pre
 # Utilities
 colorama      # For colored terminal output on Windows
 python-dotenv # Environment variables management
+
+# MP3 file processing and YAML output
+librosa==0.11.0  # Audio file loading and processing
+PyYAML==6.0.2    # YAML format output

@@ -25,7 +25,7 @@
 
 ## 任務
 
-- [ ] 1. 設置專案相依性和環境準備
+- [x] 1. 設置專案相依性和環境準備
   - 1.1 進入 backend 虛擬環境：`cd apps/backend` 然後激活 `.venv`
   - 1.2 安裝新的相依套件：`.venv/Scripts/python.exe -m pip install librosa pyyaml`
   - 1.3 使用 pip freeze 獲取已安裝套件的確切版本：`.venv/Scripts/python.exe -m pip freeze | findstr "librosa pyyaml"`
