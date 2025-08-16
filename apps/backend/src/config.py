@@ -15,22 +15,22 @@ class VADConfig:
     # VAD aggressiveness (0-3)
     # 0: Least aggressive (more permissive, may include more noise)
     # 1: Slightly aggressive
-    # 2: Moderately aggressive (balanced, recommended)
+    # 2: Moderately aggressive (balanced)
     # 3: Most aggressive (more restrictive, may miss soft speech)
-    aggressiveness: int = 2
+    aggressiveness: int = 1  # Reduced for better context preservation
     
     # Frame duration for VAD processing (milliseconds)
     # Must be 10, 20, or 30 ms for WebRTC VAD
     frame_duration_ms: int = 20
     
     # Minimum pause duration to trigger processing (seconds)
-    min_pause_duration: float = 0.5
+    min_pause_duration: float = 0.9  # Increased to avoid over-segmentation
     
     # Minimum speech segment duration (seconds)
-    min_segment_duration: float = 3.0
+    min_segment_duration: float = 5.0  # Increased for better context
     
     # Maximum segment duration before forced processing (seconds)
-    max_segment_duration: float = 15.0
+    max_segment_duration: float = 20.0  # Increased for longer continuous speech
     
     # Long silence duration for buffer clearing (seconds)
     long_silence_duration: float = 5.0
@@ -42,11 +42,11 @@ class VADConfig:
     def from_env(cls):
         """Create config from environment variables"""
         return cls(
-            aggressiveness=int(os.getenv('VAD_AGGRESSIVENESS', '2')),
+            aggressiveness=int(os.getenv('VAD_AGGRESSIVENESS', '1')),
             frame_duration_ms=int(os.getenv('VAD_FRAME_DURATION_MS', '20')),
-            min_pause_duration=float(os.getenv('VAD_MIN_PAUSE_DURATION', '0.5')),
-            min_segment_duration=float(os.getenv('VAD_MIN_SEGMENT_DURATION', '3.0')),
-            max_segment_duration=float(os.getenv('VAD_MAX_SEGMENT_DURATION', '15.0')),
+            min_pause_duration=float(os.getenv('VAD_MIN_PAUSE_DURATION', '0.9')),
+            min_segment_duration=float(os.getenv('VAD_MIN_SEGMENT_DURATION', '5.0')),
+            max_segment_duration=float(os.getenv('VAD_MAX_SEGMENT_DURATION', '20.0')),
             long_silence_duration=float(os.getenv('VAD_LONG_SILENCE_DURATION', '5.0')),
             volume_threshold=float(os.getenv('VAD_VOLUME_THRESHOLD', '0.01'))
         )
